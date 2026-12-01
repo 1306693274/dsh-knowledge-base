@@ -1,0 +1,2 @@
+/* UI 全在 shadow DOM 里，这里留空避免和页面样式互相污染 */
+#__dsh_kb_host { all: initial; }

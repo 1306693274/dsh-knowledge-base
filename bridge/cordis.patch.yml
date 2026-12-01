@@ -1,0 +1,21 @@
+# DSH 知识库桥：给浏览器扩展（dsh-kb）用的本地 HTTP 服务。
+# 固定端口 47100——DSH 的 web 端口每次启动都变，扩展写死不了，所以这里单开一个。
+# 下面这些值都是示例，改成你自己的目录结构即可（见 README）。
+- insert:
+    - id: kb-bridge
+      name: 'dsh-kb-bridge'
+      config:
+        port: 47100
+        # 工作区绝对路径。留空则用 DSH 的默认工作目录，再不行用进程 cwd。
+        workspace: ''
+        # 图片采集根目录（相对工作区，下面按分类建子目录）
+        assetsDir: 'assets'
+        # 学习结果的落点（相对各分类目录）
+        knowledgeDir: 'knowledge'
+        # 分类 → 工作区里的目录名
+        categories:
+          design: 'agents/design'
+          dynamic: 'agents/dynamic'
+          assistant: 'agents/assistant'
+          finance: 'agents/finance'
+          general: 'inbox'

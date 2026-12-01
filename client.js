@@ -14,7 +14,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const ROUTE = '/plugins/dsh-knowledge-base'
-    const BUILD = '0.25.0'
+    const BUILD = '0.29.1'
 
 // 客户端 Cordis ctx：apply 时存下来，面板里才拿得到 uiWorkspace 这类服务
 let CORDIS = null
@@ -49,7 +49,8 @@ const CAT_LABEL = { general: '通用', design: '设计 Agent', dynamic: '动态 
     }
 
     function api(pathSuffix, options) {
-      return fetch(`${ROUTE}${pathSuffix}`, options).then(async (response) => {
+      // cache: 'no-store' 是必须的：图库计数/列表是 GET，被浏览器缓存后，移动或删图回来还是旧数字（2026-11-25 排查到）
+      return fetch(`${ROUTE}${pathSuffix}`, { cache: 'no-store', ...(options ?? {}) }).then(async (response) => {
         const data = await response.json().catch(() => ({}))
         if (!response.ok || data.ok === false) throw new Error(data.error || `HTTP ${response.status}`)
         return data
@@ -81,6 +82,24 @@ const CAT_LABEL = { general: '通用', design: '设计 Agent', dynamic: '动态 
 .kb-btn:disabled{opacity:.5;cursor:default;}
 .kb-btn-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground);font-weight:600;}
 .kb-body{display:flex;flex:1;min-height:0;}
+.kb-gal{flex:1;display:flex;flex-direction:column;min-height:0;}
+.kb-gal-tabs{display:flex;gap:4px;flex-wrap:wrap;padding:8px 10px 4px;}
+.kb-gal-sub{display:flex;gap:4px;flex-wrap:wrap;padding:0 10px 8px;border-bottom:1px solid rgba(128,128,128,.18);}
+.kb-gal-sub .kb-gal-tab{font-size:11px;opacity:.9;}
+.kb-gal-tab{font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid rgba(128,128,128,.3);background:transparent;color:inherit;cursor:pointer;}
+.kb-gal-tab[data-on="1"]{background:#2b2b2b;color:#fff;border-color:transparent;}
+.kb-gal-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;padding:10px;align-content:start;}
+.kb-gal-cell{position:relative;border-radius:6px;overflow:hidden;background:rgba(128,128,128,.10);cursor:zoom-in;height:136px;display:flex;align-items:center;justify-content:center;}
+.kb-gal-cell img{max-width:100%;max-height:100%;object-fit:contain;display:block;}
+.kb-gal-cell span{position:absolute;left:0;right:0;bottom:0;font-size:10px;line-height:1.4;padding:2px 4px;background:rgba(0,0,0,.55);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kb-gal-pick{position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.9);background:rgba(0,0,0,.35);color:#fff;font-size:12px;line-height:18px;text-align:center;padding:0;cursor:pointer;}
+.kb-gal-cell[data-picked="1"]{outline:3px solid #c4553b;outline-offset:-3px;}
+.kb-gal-cell[data-picked="1"] .kb-gal-pick{background:#c4553b;border-color:#fff;}
+.kb-gal-empty{padding:18px;color:rgba(128,128,128,.9);font-size:12px;line-height:1.7;}
+.kb-lb{position:fixed;inset:0;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;z-index:60;cursor:zoom-out;}
+.kb-lb img{max-width:92vw;max-height:88vh;box-shadow:0 8px 40px rgba(0,0,0,.6);}
+.kb-lb div{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#ddd;font-size:12px;}
+
 .kb-list{width:340px;flex:0 0 340px;overflow:auto;border-right:1px solid var(--dsw-alias-border-l1);padding:6px 0 24px;}
 .kb-group{padding:8px 12px 2px;font-size:11px;letter-spacing:.4px;color:var(--dsw-alias-label-secondary);}
 .kb-row{display:flex;align-items:center;gap:8px;padding:5px 12px;cursor:pointer;border-left:2px solid transparent;}
@@ -111,6 +130,8 @@ const CAT_LABEL = { general: '通用', design: '设计 Agent', dynamic: '动态 
 .kb-muted{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.6;}
 .kb-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:50;}
 .kb-empty{padding:28px 20px;font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.7;}
+.kb-plugincard{flex:1;min-height:0;overflow:auto;padding:18px 20px 28px;display:flex;flex-direction:column;gap:10px;}
+.kb-plugin-title{font-size:15px;font-weight:600;font-family:var(--ds-font-family-code,ui-monospace,Consolas,monospace);}
 .kb-routes{flex:1;min-height:0;overflow:auto;padding:12px 16px 32px;display:flex;flex-direction:column;gap:8px;}
 .kb-routes-head{display:flex;flex-direction:column;gap:4px;margin-bottom:6px;}
 .kb-route-row{display:flex;align-items:center;gap:8px;}
@@ -168,6 +189,16 @@ const CAT_LABEL = { general: '通用', design: '设计 Agent', dynamic: '动态 
 .kb-canvas-side h4{margin:4px 0 2px;font-size:11px;letter-spacing:.4px;color:var(--dsw-alias-label-secondary);}
 .kb-inline-textarea{width:100%;min-height:180px;max-height:42vh;box-sizing:border-box;resize:vertical;font-family:var(--ds-font-family-code,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.6;padding:8px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);outline:none;}
 .kb-input{font:inherit;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);outline:none;}
+
+.kb-ask-back{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:62;}
+.kb-ask{box-sizing:border-box;width:min(440px,88vw);max-height:70vh;overflow:auto;background:var(--dsw-alias-bg-base,#fff);border-radius:12px;padding:16px 18px;box-shadow:0 18px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;color:inherit;}
+.kb-ask-title{font-weight:600;font-size:13px;}
+.kb-ask-text{font-size:12px;line-height:1.75;white-space:pre-wrap;word-break:break-word;}
+.kb-ask-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:2px;}
+.kb-create-dialog{position:fixed;left:50%;top:8vh;transform:translateX(-50%);width:min(680px,92vw);max-height:80vh;overflow:auto;z-index:61;border-radius:12px;border:1px solid var(--dsw-alias-line-1,rgba(128,128,128,.3));background:var(--dsw-alias-bg-base,#fff);box-shadow:0 18px 60px rgba(0,0,0,.28);padding:14px;display:flex;flex-direction:column;gap:8px;}
+.kb-create-dialog input,.kb-create-dialog textarea{font:inherit;font-size:12.5px;padding:7px 9px;border-radius:8px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;}
+.kb-create-dialog textarea{min-height:220px;resize:vertical;line-height:1.6;}
+.kb-create-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 .kb-menu-backdrop{position:fixed;inset:0;z-index:60;}
 .kb-menu{position:fixed;min-width:210px;max-width:240px;padding:6px;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);box-shadow:0 12px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:2px;}
 .kb-menu-title{padding:4px 8px 6px;font-size:11px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -304,7 +335,667 @@ const CAT_LABEL = { general: '通用', design: '设计 Agent', dynamic: '动态 
       return { focus, positioned, edges, nodeById, parentsOf, childrenOf, levels }
     }
 
-    function CanvasView({ flash, reload, onOpenFile, focusId, onFocus, onFocusNode, onMenu, onReference }) {
+    
+/* 道具库（2026-11-25 用户提）：左边一条、中间顶部是大类标签、下面是缩略图网格；图片走 /gallery/img。
+   没在 知识库.json 里配 gallery 时显示一句提示，不影响其它视图。 */
+/* 记住上次停在哪（2026-11-25 用户要求）：分类 / 视图 / 图库 / 大类 / 小类 存 localStorage，下次打开还原。 */
+function usePersisted(key, initial) {
+  const [value, setValue] = React.useState(() => {
+    try {
+      const raw = window.localStorage.getItem('kb.' + key)
+      return raw === null ? initial : JSON.parse(raw)
+    } catch { return initial }
+  })
+  React.useEffect(() => {
+    try { window.localStorage.setItem('kb.' + key, JSON.stringify(value)) } catch {}
+  }, [key, value])
+  return [value, setValue]
+}
+
+/* KB_VIDEO_UI 2026-12-01 */
+/* ── 视频库（2026-12-01）：封面墙 + 点开即播 + 右键复制链接 / 删除（同步取消 B站 收藏） ── */
+function videoCopyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(ta)
+    return ok
+  } catch { return false }
+}
+
+function fmtDur(sec) {
+  const n = Number(sec)
+  if (!n || n < 0) return ''
+  const m = Math.floor(n / 60)
+  const ss = String(n % 60).padStart(2, '0')
+  return m + ':' + ss
+}
+
+/* KB_VIDEO_TAB 2026-12-01 */
+/* 视频库独立标签：在「动态 Agent」下，与「道具库」平级 */
+function VideoLibraryView({ api, flash, refreshSignal }) {
+  const [data, setData] = React.useState(null)
+  const [libIndex, setLibIndex] = React.useState(null)
+  const [err, setErr] = React.useState('')
+  const base = '/plugins/dsh-knowledge-base'
+
+  React.useEffect(() => {
+    api('/gallery?which=video')
+      .then((one) => {
+        if (!one || !one.configured) { setErr('知识库里还没有配视频库（视频库目录不存在或没在 知识库.json 里登记）'); return }
+        setLibIndex(one.lib ?? 0)
+        setData(one)
+      })
+      .catch((e) => setErr('读视频库失败：' + e.message))
+  }, [refreshSignal])
+
+  if (err) return h('div', { className: 'kb-gal-empty' }, err)
+  if (!data) return h('div', { className: 'kb-gal-empty' }, '读视频库…')
+  if (!data.configured) return h('div', { className: 'kb-gal-empty' }, '视频库目录不存在：' + (data.dir || ''))
+  return h(VideoLibrary, { key: 'vlib-' + (refreshSignal || 0), data, api, flash, libIndex: libIndex ?? 0, base })
+}
+
+function VideoLibrary({ data, api, flash, libIndex, base }) {
+  const [items, setItems] = React.useState([])
+  const [total, setTotal] = React.useState(0)
+  const [sub, setSub] = React.useState('')
+  const [loading, setLoading] = React.useState(false)
+  const [playing, setPlaying] = React.useState(null)
+  const [menu, setMenu] = React.useState(null)
+  const [picked, setPicked] = React.useState([])
+  const [pending, setPending] = React.useState(data.pending || 0)
+  const [ver, setVer] = React.useState(0)
+
+  const groups = data.groups || []
+  const dirs = [{ name: '全部', path: '', count: data.total || 0 }].concat((groups[0] && groups[0].dirs) || [])
+  const cur = dirs.find((d) => d.path === sub) || dirs[0] || { name: '全部', count: 0 }
+
+  React.useEffect(() => {
+    setLoading(true)
+    setItems([])
+    api('/gallery/items?lib=' + libIndex + '&dir=' + encodeURIComponent(sub))
+      .then((res) => {
+        setItems(res.items || [])
+        setTotal(res.total || 0)
+      })
+      .catch((err) => flash('读视频库失败：' + err.message))
+      .finally(() => setLoading(false))
+  }, [sub, libIndex, ver])
+
+  // 同步状态轮询：有待同步就每 3 秒问一次
+  React.useEffect(() => {
+    if (!pending) return
+    const t = setInterval(() => {
+      api('/gallery/vstatus?lib=' + libIndex).then((res) => setPending(res.pending || 0)).catch(() => {})
+    }, 3000)
+    return () => clearInterval(t)
+  }, [pending, libIndex])
+
+  React.useEffect(() => {
+    if (!menu) return
+    const close = () => setMenu(null)
+    window.addEventListener('click', close)
+    window.addEventListener('scroll', close, true)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('scroll', close, true)
+    }
+  }, [menu])
+
+  React.useEffect(() => {
+    if (!playing) return
+    const esc = (e) => { if (e.key === 'Escape') setPlaying(null) }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [playing])
+
+  const removeOne = async (bv) => {
+    const yes = window.confirm('删除这条视频？\n\n会同时取消 B站 收藏夹里的这条（后台自动同步）。')
+    if (!yes) return
+    try {
+      const res = await api('/gallery/delete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mode: 'video', lib: libIndex, bvs: [bv] }),
+      })
+      flash('已删除 · B站 同步' + (res.syncSpawned ? '已启动' : '排队中') + '（待同步 ' + res.pending + ' 条）')
+      setPending(res.pending || 0)
+      setPicked((prev) => prev.filter((x) => x !== bv))
+      setVer((k) => k + 1)
+    } catch (err) { flash('删除失败：' + err.message) }
+  }
+
+  const tile = (it) => h('div', {
+    key: it.bv,
+    className: 'kb-gal-cell',
+    style: { position: 'relative' },
+    'data-picked': picked.includes(it.bv) ? '1' : '0',
+    onClick: (event) => {
+      if (event.shiftKey || event.ctrlKey) {
+        setPicked((prev) => (prev.includes(it.bv) ? prev.filter((x) => x !== it.bv) : prev.concat(it.bv)))
+        return
+      }
+      setPlaying(it)
+    },
+    onContextMenu: (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      setMenu({ x: event.clientX, y: event.clientY, item: it })
+    },
+    title: it.title + '\n' + (it.folder || '') + (it.quality ? '\n' + it.quality : ''),
+  }, [
+    it.rel
+      ? h('img', { key: 'i', loading: 'lazy', src: base + '/gallery/img?lib=' + libIndex + '&rel=' + encodeURIComponent(it.rel), alt: it.title })
+      : h('div', { key: 'i', style: { width: '100%', height: '100%', background: '#222' } }),
+    h('span', { key: 't' }, it.title || it.bv),
+    it.duration ? h('em', {
+      key: 'd',
+      style: { position: 'absolute', right: 4, top: 4, fontSize: 10, fontStyle: 'normal', padding: '1px 4px', borderRadius: 3, background: 'rgba(0,0,0,.65)', color: '#fff' },
+    }, fmtDur(it.duration)) : null,
+  ])
+
+  const player = playing ? h('div', {
+    key: 'pl',
+    className: 'kb-lb',
+    style: { background: 'rgba(0,0,0,.86)', flexDirection: 'column', gap: 8 },
+    onClick: () => setPlaying(null),
+  }, [
+    h('iframe', {
+      key: 'f',
+      src: 'https://player.bilibili.com/player.html?bvid=' + playing.bv + '&page=1&autoplay=1&high_quality=1&danmaku=0',
+      allow: 'autoplay; fullscreen; encrypted-media',
+      allowFullScreen: true,
+      style: { width: 'min(1100px, 92vw)', height: 'min(620px, 80vh)', border: 0, borderRadius: 8, background: '#000' },
+      onClick: (e) => e.stopPropagation(),
+    }),
+    h('div', {
+      key: 'c',
+      style: { color: '#eee', fontSize: 12, display: 'flex', gap: 12, alignItems: 'center' },
+      onClick: (e) => e.stopPropagation(),
+    }, [
+      h('span', { key: 't' }, playing.title),
+      h('button', {
+        key: 'cp',
+        onClick: () => flash(videoCopyText(playing.link) ? '已复制 B站 链接' : '复制失败，可右键手动复制'),
+        style: { cursor: 'pointer' },
+      }, '复制链接'),
+      h('button', {
+        key: 'op',
+        onClick: () => window.open(playing.link, '_blank'),
+        style: { cursor: 'pointer' },
+      }, '在 B站 打开'),
+      h('button', {
+        key: 'hi',
+        onClick: async () => {
+          try {
+            const res = await api('/gallery/vopen?bv=' + encodeURIComponent(playing.bv), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+            if (res && res.ok) flash('已在浏览器打开 B站 页面 · 1080P')
+            else flash('打开失败')
+          } catch (e) { flash('打开失败：' + e.message) }
+        },
+        style: { cursor: 'pointer', fontWeight: 600, color: '#ffd166' },
+      }, '在 B站 看高清（1080P）'),
+      h('button', { key: 'cl', onClick: () => setPlaying(null), style: { cursor: 'pointer' } }, '关闭（Esc）'),
+    ]),
+  ]) : null
+
+  const ctx = menu ? h('div', {
+    key: 'cm',
+    style: {
+      position: 'fixed', left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, window.innerHeight - 140),
+      zIndex: 9999, background: '#1f2329', color: '#f2f3f5', border: '1px solid #3a3f47',
+      borderRadius: 8, padding: 4, minWidth: 170, boxShadow: '0 8px 24px rgba(0,0,0,.45)', fontSize: 12,
+    },
+  }, [
+    h('div', { key: 'a', style: { padding: '7px 10px', cursor: 'pointer' }, onClick: () => { flash(videoCopyText(menu.item.link) ? '已复制 B站 链接' : '复制失败'); setMenu(null) } }, '复制 B站 链接'),
+    h('div', { key: 'b', style: { padding: '7px 10px', cursor: 'pointer' }, onClick: () => { window.open(menu.item.link, '_blank'); setMenu(null) } }, '在 B站 打开'),
+    h('div', { key: 'c', style: { padding: '7px 10px', cursor: 'pointer' }, onClick: () => { setPlaying(menu.item); setMenu(null) } }, '播放'),
+    h('div', { key: 'd', style: { padding: '7px 10px', cursor: 'pointer', color: '#ff8a80' }, onClick: () => { removeOne(menu.item.bv); setMenu(null) } }, '删除（同步取消 B站 收藏）'),
+  ]) : null
+
+  return h('div', { key: 'vlib', className: 'kb-gal', style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }, [
+    h('div', { key: 'hd', style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '6px 0 10px', flex: '0 0 auto' } }, [
+      ...dirs.map((d) => h('button', {
+        key: 'd-' + d.path,
+        className: 'kb-gal-tab',
+        'data-on': d.path === sub ? '1' : '0',
+        style: { fontSize: 11 },
+        title: d.name + ' · ' + d.count + ' 条',
+        onClick: () => setSub(d.path),
+      }, d.name + ' ' + d.count)),
+      h('span', { key: 'sp', style: { flex: 1 } }),
+      pending
+        ? h('span', { key: 'pd', style: { fontSize: 11, color: '#ffb74d' } }, 'B站 同步中 · 待同步 ' + pending + ' 条')
+        : h('span', { key: 'ok', style: { fontSize: 11, color: '#8bc34a' } }, 'B站 已同步'),
+      h('button', {
+        key: 'rf',
+        title: '把 B站 收藏里新收的视频补进视频库（增量，只拉新的）',
+        style: { fontSize: 11, padding: '3px 8px', cursor: 'pointer' },
+        onClick: async () => {
+          try {
+            const res = await api('/gallery/vrefresh?lib=' + libIndex, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+            if (!res || !res.spawned) { flash('没有启动成功，检查 tools\\video-lib\\vbuild.cmd'); return }
+            flash('正在同步新收藏…')
+            setTimeout(() => setVer((k) => k + 1), 4000)
+            setTimeout(() => setVer((k) => k + 1), 12000)
+          } catch (err) { flash('同步失败：' + err.message) }
+        },
+      }, '同步新收藏'),
+      picked.length
+        ? h('button', {
+            key: 'bd',
+            onClick: async () => {
+              if (!window.confirm('删除选中的 ' + picked.length + ' 条？会同步取消 B站 收藏。')) return
+              try {
+                const res = await api('/gallery/delete', {
+                  method: 'POST', headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ mode: 'video', lib: libIndex, bvs: picked }),
+                })
+                flash('已删除 ' + res.removed + ' 条 · 待同步 ' + res.pending)
+                setPending(res.pending || 0)
+                setPicked([])
+                setVer((k) => k + 1)
+              } catch (err) { flash('删除失败：' + err.message) }
+            },
+            style: { fontSize: 11, padding: '3px 8px', cursor: 'pointer', color: '#ff8a80' },
+          }, '删除选中 ' + picked.length)
+        : null,
+    ]),
+    h('div', { key: 'sub', style: { fontSize: 11, opacity: 0.6, marginBottom: 6, flex: '0 0 auto' } },
+      (cur.name || '全部') + ' · ' + total + ' 条 · 单击预览（面板内嵌播放器最高 360P）；看 1080P 点播放器里的「在 B站 看高清」'),
+    loading
+      ? h('div', { key: 'l', className: 'kb-gal-empty' }, '读视频库…')
+      : items.length
+      ? h('div', { key: 'grid', className: 'kb-gal-grid' }, items.map(tile))
+      : h('div', { key: 'grid', className: 'kb-gal-empty' }, '这个收藏夹里没有视频。'),
+    player, ctx,
+  ])
+}
+
+function GalleryView({ api, flash, refreshSignal }) {
+  const [data, setData] = React.useState(null)
+  const [libIndex, setLibIndex] = usePersisted('gal.lib', 0)
+  /* 2026-12-01：持久化的 lib 可能停在视频库（视频库已独立成标签），发现就自动切回图片库 */
+  React.useEffect(() => {
+    if (data && data.mode === 'video' && libIndex !== 0) setLibIndex(0)
+  }, [data, libIndex])
+  const [bigIndex, setBigIndex] = usePersisted('gal.big', 0)
+  React.useEffect(() => {
+    if (data && typeof data.lib === 'number' && data.lib !== libIndex) setLibIndex(data.lib)
+  }, [data, libIndex])
+  const [subIndex, setSubIndex] = usePersisted('gal.sub', 0)
+  const [items, setItems] = React.useState([])
+  const [hasMore, setHasMore] = React.useState(false)
+  const [loadingMore, setLoadingMore] = React.useState(false)
+  const [lightbox, setLightbox] = React.useState(null)
+  const [loading, setLoading] = React.useState(false)
+  const [pickedRels, setPickedRels] = React.useState([])
+  const firstLibRun = React.useRef(true)
+  const [refreshKey, setRefreshKey] = React.useState(0)
+  const [ask, setAsk] = React.useState(null)      // { title, text, okText, onOk }
+  const [renaming, setRenaming] = React.useState(null) // { path, name }
+  const [kindFilter, setKindFilter] = React.useState('all')  // all | 场景 | 白底（2026-11-25 用户要的跨品类筛选）
+  const [movingTo, setMovingTo] = React.useState(null)  // { rels, fromLib }
+  const [targets, setTargets] = React.useState(null)    // 所有库的分类树
+  const base = '/plugins/dsh-knowledge-base'
+
+  React.useEffect(() => {
+    if (firstLibRun.current) { firstLibRun.current = false; return }   // 首次进来保留上次的落点
+    setBigIndex(0)
+    setSubIndex(0)
+  }, [libIndex])
+
+  React.useEffect(() => {
+    setItems([])                      // 切库先清空，避免上一库的图残留一帧
+    // 首次挂载不要重置大类/小类：那会把「上次停在哪」冲掉（2026-11-25 修）
+    // 注意：这里不能再 setItems([])，否则 /gallery 慢一点返回就会把刚拉到的图冲掉（就是「拖完显示没图」的根因）
+    api('/gallery?which=image').then((res) => setData(res)).catch((err) => flash('道具库读不了：' + err.message))
+  }, [libIndex, refreshKey])
+
+  // 索引可能因为删过分类而越界，clamp 一下免得打开就空白
+  // 按「场景 / 白底」横切：小类名以 -场景 / -白底 结尾
+  const groups = (data?.groups ?? [])
+    .map((gp) => {
+      const dirs = kindFilter === 'all' ? gp.dirs : gp.dirs.filter((d) => d.name.endsWith('-' + kindFilter) || d.name === '全部')
+      return { ...gp, dirs, count: dirs.filter((d) => d.name !== '全部').reduce((a, d) => a + d.count, 0) }
+    })
+    .filter((gp) => gp.dirs.filter((d) => d.name !== '全部').length > 0)
+  const group = groups[Math.min(bigIndex, Math.max(0, groups.length - 1))]
+  void data
+  // 「全部」也是一个小类项（path 就是大类名），必须和渲染用同一个数组，否则索引错位 → 只显示 1 张
+  const subList = group ? [{ name: '全部', path: group.name, count: group.count }, ...group.dirs] : []
+  const sub = subList[Math.min(subIndex, Math.max(0, subList.length - 1))]
+  const subPath = sub?.path ?? ''
+
+  React.useEffect(() => {
+    if (!subPath) return
+    setLoading(true)
+    setItems([])
+    setHasMore(false)
+    api('/gallery/items?lib=' + libIndex + '&limit=600&dir=' + encodeURIComponent(subPath))
+      .then((res) => {
+        setItems(res.items ?? [])
+        setHasMore(!!res.hasMore)
+      })
+      .catch((err) => flash('读图失败：' + err.message))
+      .finally(() => setLoading(false))
+  }, [subPath, refreshKey, refreshSignal])   // 移动/删除/改名/重新扫描后都要重新拉图
+
+  /* 2026-12-01：图库可能 1800+ 张，滚到底自动加载下一页（原来一次只给 400 张，永远看不到底） */
+  function loadMore() {
+    if (loadingMore || !hasMore) return
+    setLoadingMore(true)
+    api('/gallery/items?lib=' + libIndex + '&limit=600&offset=' + items.length + '&dir=' + encodeURIComponent(subPath))
+      .then((res) => {
+        setItems((prev) => prev.concat(res.items ?? []))
+        setHasMore(!!res.hasMore)
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMore(false))
+  }
+  function onGridScroll(e) {
+    const el = e.currentTarget
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 500) loadMore()
+  }
+
+  if (!data) return h('div', { className: 'kb-gal-empty' }, '读取中…')
+  if (!data.configured) {
+    return h('div', { className: 'kb-gal-empty' }, [
+      h('div', { key: 'a' }, '还没有配道具库。'),
+      h('div', { key: 'b', style: { marginTop: 6 } }, '在 ~/.dsh/知识库/知识库.json 里加一段：'),
+      h('pre', { key: 'c', style: { whiteSpace: 'pre-wrap', fontSize: 11, marginTop: 6 } }, JSON.stringify({ gallery: { root: 'work', path: '你的图库目录', map: '（可选）分类合并.json' } }, null, 2)),
+    ])
+  }
+  if (data.missing) return h('div', { className: 'kb-gal-empty' }, '配置的图库目录不存在：' + data.dir)
+
+  return h('div', { className: 'kb-gal' }, [
+    (data.libraries ?? []).length > 1
+      ? h('div', { key: 'libs', className: 'kb-gal-tabs', style: { borderBottom: '1px solid rgba(128,128,128,.18)' } },
+        data.libraries.map((lib) => h('button', {
+          key: 'lib' + lib.index,
+          className: 'kb-gal-tab',
+          'data-on': lib.index === libIndex ? '1' : '0',
+          onClick: () => setLibIndex(lib.index),
+        }, lib.name)))
+      : null,
+    h('div', { key: 'kind', className: 'kb-gal-tabs' }, [
+      ['all', '全部'], ['场景', '只看场景'], ['白底', '只看白底'],
+    ].map(([value, label]) => h('button', {
+      key: 'k' + value,
+      className: 'kb-gal-tab',
+      'data-on': kindFilter === value ? '1' : '0',
+      onClick: () => { setKindFilter(value); setBigIndex(0); setSubIndex(0); setPickedRels([]) },
+    }, label))),
+    h('div', { key: 'big', className: 'kb-gal-tabs' }, groups.map((gp, index) => h('button', {
+      key: gp.name,
+      className: 'kb-gal-tab',
+      'data-on': index === bigIndex ? '1' : '0',
+      onClick: () => { setBigIndex(index); setSubIndex(0); setPickedRels([]) },
+      onDragOver: (event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move' },
+      onDrop: (event) => {
+        event.preventDefault()
+        let payload = null
+        try { payload = JSON.parse(event.dataTransfer.getData('text/plain') || 'null') } catch { payload = null }
+        const rels = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.rels) ? payload.rels : [])
+        if (!rels.length) return
+        const fromLib = Array.isArray(payload) ? libIndex : (payload?.lib ?? libIndex)
+        setMovingTo({ rels, fromLib, big: gp.name, crossLib: false })
+      },
+      title: '把图片拖到这里 → 选一个目标分类（可跨大类、跨库）',
+    }, gp.name + ' ' + gp.count))),
+
+    items.length ? h('div', { key: 'selbar', className: 'kb-gal-sub', style: { alignItems: 'center' } }, [
+      h('span', { key: 'n', style: { fontSize: 12, marginRight: 6 } }, '本类 ' + items.length + ' 张，已选 ' + pickedRels.filter((r) => items.some((it) => it.rel === r)).length + ' 张'),
+      pickedRels.length ? h('button', {
+        key: 'del',
+        className: 'kb-gal-tab',
+        style: { borderColor: '#c4553b', color: '#c4553b' },
+        onClick: () => setAsk({
+          title: '删除所选',
+          text: '删掉选中的 ' + pickedRels.length + ' 张？会先移到 知识库/_删除的图/，可还原。',
+          okText: '删除 ' + pickedRels.length + ' 张',
+          onOk: async () => {
+            const res = await api('/gallery/delete', {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ lib: libIndex, rels: pickedRels }),
+            })
+            flash('已删除 ' + res.moved + ' 张（在 知识库/_删除的图/ 里可还原）')
+            setPickedRels([])
+            setItems((prev) => prev.filter((it) => !pickedRels.includes(it.rel)))
+            setRefreshKey((k) => k + 1)   // 让分类计数立刻对上
+          },
+        }),
+      }, '删除所选') : null,
+      h('button', {
+        key: 'keep',
+        className: 'kb-gal-tab',
+        style: { borderColor: '#2f7d3a', color: '#2f7d3a' },
+        title: '只保留你勾选的，本类其余全部删掉（移到回收目录）',
+        onClick: () => {
+          const keep = pickedRels.filter((r) => items.some((it) => it.rel === r))
+          const drop = items.filter((it) => !keep.includes(it.rel)).map((it) => it.rel)
+          if (!drop.length) { flash('本类没有可删的'); return }
+          setAsk({
+            title: '只留选中的',
+            text: '保留 ' + keep.length + ' 张，删掉本类其余 ' + drop.length + ' 张？会先移到 知识库/_删除的图/，可还原。',
+            okText: '删 ' + drop.length + ' 张、留 ' + keep.length + ' 张',
+            onOk: async () => {
+              const res = await api('/gallery/delete', {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ lib: libIndex, rels: drop }),
+              })
+              flash('已删除 ' + res.moved + ' 张，保留 ' + keep.length + ' 张')
+              setPickedRels([])
+              setItems(items.filter((it) => keep.includes(it.rel)))
+              setRefreshKey((k) => k + 1)   // 让分类计数立刻对上
+            },
+          })
+        },
+      }, '只留选中的（删 ' + (items.length - pickedRels.filter((r) => items.some((it) => it.rel === r)).length) + ' 张）'),
+      h('button', { key: 'clr', className: 'kb-gal-tab', onClick: () => setPickedRels([]) }, '清空选择'),
+    ]) : null,
+    renaming ? h('div', { key: 'rnbar', className: 'kb-gal-sub', style: { alignItems: 'center' } }, [
+      h('span', { key: 'l', style: { fontSize: 12, marginRight: 6 } }, '重命名「' + renaming.path.split('/').pop() + '」→'),
+      h('input', {
+        key: 'i', autoFocus: true, value: renaming.name,
+        style: { font: 'inherit', fontSize: 12, padding: '2px 6px', width: 180 },
+        onChange: (e) => setRenaming({ ...renaming, name: e.target.value }),
+        onKeyDown: async (e) => {
+          if (e.key === 'Escape') { setRenaming(null); return }
+          if (e.key !== 'Enter') return
+          const next = renaming.name.trim()
+          if (!next || next === renaming.path.split('/').pop()) { setRenaming(null); return }
+          try {
+            const res = await api('/gallery/rename', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lib: libIndex, dir: renaming.path, name: next }) })
+            flash('已重命名：' + res.to); setRenaming(null); setRefreshKey((k) => k + 1)
+          } catch (error) { flash('重命名失败：' + error.message) }
+        },
+      }),
+      h('button', { key: 'ok', className: 'kb-gal-tab', onClick: async () => {
+        const next = renaming.name.trim()
+        if (!next || next === renaming.path.split('/').pop()) { setRenaming(null); return }
+        try {
+          const res = await api('/gallery/rename', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lib: libIndex, dir: renaming.path, name: next }) })
+          flash('已重命名：' + res.to); setRenaming(null); setRefreshKey((k) => k + 1)
+        } catch (error) { flash('重命名失败：' + error.message) }
+      } }, '确定'),
+      h('button', { key: 'no', className: 'kb-gal-tab', onClick: () => setRenaming(null) }, '取消'),
+      h('button', {
+        key: 'del', className: 'kb-gal-tab',
+        style: { borderColor: '#c4553b', color: '#c4553b', marginLeft: 8 },
+        onClick: () => {
+          const rel = renaming.path
+          setRenaming(null)
+          setAsk({
+            title: '删除分类',
+            text: '把整个分类「' + rel + '」连同里面的图片一起删掉？会先移到 知识库/_删除的图/，可还原。',
+            okText: '删除这个分类',
+            onOk: async () => {
+              const res = await api('/gallery/rmdir', {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ lib: libIndex, dir: rel }),
+              })
+              flash('已删除分类，移走 ' + res.moved + ' 张')
+              setRefreshKey((k) => k + 1)
+            },
+          })
+        },
+      }, '删除这个分类'),
+    ]) : null,
+    group ? h('div', { key: 'sub', className: 'kb-gal-sub' }, subList.map((item, index) => h('button', {
+      key: item.path,
+      className: 'kb-gal-tab',
+      'data-on': index === subIndex ? '1' : '0',
+      onClick: () => { setSubIndex(index); setPickedRels([]) },
+      onDragOver: (event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move' },
+      onDrop: async (event) => {
+        event.preventDefault()
+        let payload = null
+        try { payload = JSON.parse(event.dataTransfer.getData('text/plain') || 'null') } catch { payload = null }
+        const rels = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.rels) ? payload.rels : [])
+        const fromLib = Array.isArray(payload) ? libIndex : (payload?.lib ?? libIndex)
+        if (!rels.length) return
+        if (item.name === '全部') { flash('要拖到具体的小类上'); return }
+        try {
+          const res = await api('/gallery/move', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ lib: libIndex, fromLib, rels, target: item.path }),
+          })
+          flash('已移入「' + item.name + '」' + res.moved + ' 张' + (res.failed?.length ? '，' + res.failed.length + ' 张同名跳过' : ''))
+          setPickedRels([])
+          setItems((prev) => prev.filter((it) => !rels.includes(it.rel)))
+          setRefreshKey((k) => k + 1)
+        } catch (error) { flash('移动失败：' + error.message) }
+      },
+      onDoubleClick: (event) => {
+        event.stopPropagation()
+        if (item.name === '全部') return
+        setRenaming({ path: item.path, name: item.path.split('/').pop() })
+      },
+      title: '双击重命名；把图片拖到这里可移入',
+    }, item.name + ' ' + item.count))) : null,
+
+    h('div', { key: 'grid', className: 'kb-gal-grid', onScroll: onGridScroll }, loading
+      ? [h('div', { key: 'l', className: 'kb-gal-empty' }, '读图中…')]
+      : items.length
+        ? items.map((item) => h('div', {
+          key: item.rel,
+          className: 'kb-gal-cell',
+          'data-picked': pickedRels.includes(item.rel) ? '1' : '0',
+          draggable: true,
+          onDragStart: (event) => {
+            const rels = pickedRels.includes(item.rel) ? pickedRels : [item.rel]
+            event.dataTransfer.setData('text/plain', JSON.stringify({ lib: libIndex, rels }))
+            event.dataTransfer.effectAllowed = 'move'
+          },
+          onClick: () => setLightbox(item),
+          title: item.rel + '（' + Math.round((item.size ?? 0) / 1024) + ' KB）',
+        }, [
+          h('img', { key: 'i', loading: 'lazy', src: base + '/gallery/img?lib=' + libIndex + '&rel=' + encodeURIComponent(item.rel), alt: item.name }),
+          h('button', {
+            key: 'p',
+            className: 'kb-gal-pick',
+            title: '选中/取消',
+            onClick: (event) => {
+              event.stopPropagation()
+              setPickedRels((prev) => prev.includes(item.rel) ? prev.filter((x) => x !== item.rel) : prev.concat(item.rel))
+            },
+          }, pickedRels.includes(item.rel) ? '✓' : ''),
+          h('span', { key: 's' }, item.name),
+        ]))
+        : [h('div', { key: 'e', className: 'kb-gal-empty' }, '这一类没有图片。')]),
+
+    lightbox ? h('div', { key: 'lb', className: 'kb-lb', onClick: () => setLightbox(null) }, [
+      h('img', { key: 'i', src: base + '/gallery/img?lib=' + libIndex + '&rel=' + encodeURIComponent(lightbox.rel), alt: lightbox.name }),
+      h('div', { key: 'c' }, lightbox.name + ' · 点任意处关闭'),
+    ]) : null,
+    movingTo ? (() => {
+      const cur = groups.find((g) => g.name === movingTo.big)
+      const dirs = (cur?.dirs ?? []).filter((d) => d.name !== '全部')
+      const others = (targets?.libraries ?? []).filter((lb) => lb.lib !== libIndex)
+      const move = async (libNo, target, label) => {
+        try {
+          const res = await api('/gallery/move', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ lib: libNo, fromLib: movingTo.fromLib, rels: movingTo.rels, target }),
+          })
+          flash('已移入「' + label + '」' + res.moved + ' 张' + (res.failed?.length ? '，' + res.failed.length + ' 张跳过' : ''))
+          setMovingTo(null)
+          setPickedRels([])
+          setRefreshKey((k) => k + 1)
+        } catch (error) { flash('移动失败：' + error.message) }
+      }
+      return h('div', { key: 'mv', className: 'kb-ask-back', onClick: () => setMovingTo(null) }, [
+        h('div', { key: 'd', className: 'kb-ask', style: { width: 'min(520px,92vw)', maxHeight: '70vh' }, onClick: (ev) => ev.stopPropagation() }, [
+          h('div', { key: 't', className: 'kb-ask-title' }, '把 ' + movingTo.rels.length + ' 张移进「' + movingTo.big + '」的哪个小类？'),
+          h('div', { key: 'w', style: { display: 'flex', flexWrap: 'wrap', gap: 6, overflow: 'auto', maxHeight: '40vh' } },
+            dirs.length
+              ? dirs.map((d) => h('button', {
+                key: 'D' + d.path,
+                className: 'kb-gal-tab',
+                onClick: () => move(libIndex, d.path, d.name),
+              }, d.name + ' ' + d.count))
+              : [h('div', { key: 'n', className: 'kb-ask-text' }, '这个大类下还没有小类，先在里面建一个再拖。')]),
+          h('div', { key: 'x', style: { borderTop: '1px solid rgba(128,128,128,.2)', paddingTop: 8 } }, [
+            h('button', {
+              key: 'cl', className: 'kb-gal-tab',
+              onClick: () => {
+                setMovingTo({ ...movingTo, crossLib: !movingTo.crossLib })
+                if (!targets) api('/gallery/targets').then(setTargets).catch(() => {})
+              },
+            }, movingTo.crossLib ? '收起「移到别的库」' : '要移到别的库？'),
+            movingTo.crossLib ? h('div', { key: 'cl2', style: { marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '28vh', overflow: 'auto' } },
+              others.map((lb) => h('div', { key: 'L' + lb.lib }, [
+                h('div', { key: 'n', style: { fontSize: 11, opacity: .7 } }, lb.name),
+                h('div', { key: 'g', style: { display: 'flex', flexWrap: 'wrap', gap: 4 } },
+                  lb.groups.flatMap((gp) => gp.dirs.map((d) => h('button', {
+                    key: 'X' + d.path,
+                    className: 'kb-gal-tab',
+                    onClick: () => move(lb.lib, d.path, lb.name + ' / ' + d.name),
+                  }, gp.name + '·' + d.name + ' ' + d.count)))),
+              ]))) : null,
+          ]),
+          h('div', { key: 'b', className: 'kb-ask-btns' }, [
+            h('button', { key: 'no', className: 'kb-btn', onClick: () => setMovingTo(null) }, '取消'),
+          ]),
+        ]),
+      ])
+    })() : null,
+    ask ? h('div', { key: 'ask', className: 'kb-ask-back', onClick: () => setAsk(null) }, [
+      h('div', {
+        key: 'd', className: 'kb-ask',
+        onClick: (event) => event.stopPropagation(),
+      }, [
+        h('div', { key: 't', className: 'kb-ask-title' }, ask.title),
+        h('div', { key: 'x', className: 'kb-ask-text' }, ask.text),
+        h('div', { key: 'b', className: 'kb-ask-btns' }, [
+          h('button', {
+            key: 'ok', className: 'kb-btn',
+            onClick: async () => {
+              const run = ask.onOk
+              setAsk(null)
+              try { await run() } catch (error) { flash('失败：' + error.message) }
+            },
+          }, ask.okText ?? '确定'),
+          h('button', { key: 'no', className: 'kb-btn', onClick: () => setAsk(null) }, '取消'),
+        ]),
+      ]),
+    ]) : null,
+  ])
+}
+
+function CanvasView({ flash, reload, onOpenFile, focusId, onFocus, onFocusNode, onMenu, onReference }) {
       const [data, setData] = React.useState(null)
       const [error, setError] = React.useState('')
       const [pan, setPan] = React.useState({ x: 0, y: 0 })
@@ -579,7 +1270,7 @@ const CAT_LABEL = { general: '通用', design: '设计 Agent', dynamic: '动态 
               return '🟢 ' + chars + '：体量合适、且用得上'
             })()) : null,
             pickedNode.kind === 'plugin' ? h('div', { key: 'desc', className: 'kb-muted' }, '干什么：' + (pickedNode.desc || '（文档里没写说明）')) : null,
-            pickedNode.kind === 'plugin' ? h('div', { key: 'from', className: 'kb-muted' }, '出处：' + (pickedNode.fromDoc ? '插件归属文档' : '插件清单')) : null,
+            pickedNode.kind === 'plugin' ? h('div', { key: 'from', className: 'kb-muted' }, '写在：' + (pickedNode.fromTitle || '插件归属文档') + ' · ' + (pickedNode.scope === 'exclusive' ? '这个 Agent 独占' : '宿主层共用（不是这个 Agent 私有）')) : null,
             pickedNode.kind === 'file' ? h('div', { key: 'inline-edit' }, [
               inline ? h('textarea', {
                 key: 'ta', className: 'kb-inline-textarea', spellCheck: false,
@@ -660,6 +1351,9 @@ function ReferenceMenu({ state, onPick, onCopyPath, onClose }) {
     onMouseDown: (event) => event.stopPropagation(),
   }, [
     h('div', { key: 'h', className: 'kb-menu-title' }, String(target.label ?? '').slice(0, 40)),
+    h('button', { key: 'new', className: 'kb-menu-item', onClick: () => onPick?.(target, 'create') }, [
+      h('span', { key: 't' }, '在这里新建…'), h('span', { key: 'd', className: 'kb-menu-hint' }, '新建规则 / 知识 / 技能，可先让 AI 改一稿'),
+    ]),
     h('button', { key: 'a', className: 'kb-menu-item', onClick: () => onPick?.(target, 'draft') }, [
       h('span', { key: 't' }, '引用到输入框'), h('span', { key: 'd', className: 'kb-menu-hint' }, '当前对话空了就填进去，接着写要求'),
     ]),
@@ -683,7 +1377,7 @@ function ReferenceMenu({ state, onPick, onCopyPath, onClose }) {
 function KnowledgePanel() {
       const [index, setIndex] = React.useState(null)
       const [error, setError] = React.useState('')
-      const [cat, setCat] = React.useState('general')
+      const [cat, setCat] = usePersisted('cat', 'general')
       const [keyword, setKeyword] = React.useState('')
       const [showRef, setShowRef] = React.useState(false)
       const [selected, setSelected] = React.useState(null)
@@ -691,12 +1385,19 @@ function KnowledgePanel() {
       const [draft, setDraft] = React.useState('')
       const [links, setLinks] = React.useState(null)
       const [toast, setToast] = React.useState('')
+      const [creator, setCreator] = React.useState(null)
       const [busy, setBusy] = React.useState('')
       const [history, setHistory] = React.useState([])
       const [hostVersion, setHostVersion] = React.useState('')
       const [guide, setGuide] = React.useState(false)
       const [guideText, setGuideText] = React.useState('')
-      const [view, setView] = React.useState('canvas')
+      // 2026-12-01：视图按分类各自记忆（设计=道具库 / 动态=视频库 / 其他=文件），来回切不串位
+      const [viewByCat, setViewByCat] = usePersisted('viewByCat', {})
+      /* 2026-12-01：图库/视频库的强制刷新信号。点「重新扫描」时 +1，图库跟着重新拉图片。 */
+      const [galSignal, setGalSignal] = React.useState(0)
+      const defaultViewFor = (c) => (c === 'design' ? 'gallery' : c === 'dynamic' ? 'video' : 'files')
+      const view = viewByCat[cat] || defaultViewFor(cat)
+      const setView = (v) => setViewByCat((m) => Object.assign({}, m, { [cat]: v }))  // 2026-11-25：默认「文件列表」，并且记住上次的视图
       const [focusedId, setFocusedId] = React.useState(null)
       const [menu, setMenu] = React.useState(null)
 
@@ -778,16 +1479,26 @@ function KnowledgePanel() {
 
       const openDoc = React.useCallback((item) => {
         setSelected(item)
-        if (item && !String(item.id ?? '').startsWith('valve|')) setFocusedId(item.id)
+        // 2026-11-25 用户报「点阀门进画布看不到它的上下级」：阀门以前被排除在聚焦之外，
+        // 点它画布根本不换焦点。阀门没有正文，但 /links 能给出它管谁 / 谁引用它。
+        const isValve = String(item?.id ?? '').startsWith('valve|')
+        // 插件条目也没有正文（从「插件归属」文档的表格里抽出来的），只显示名称 / 干什么 /
+        // 归属 / 出处；以前没有这一支，点插件会去 /doc 取文件，必然 404。
+        const isPlugin = item?.kind === 'plugin' || String(item?.id ?? '').startsWith('plugin|')
+        if (item) setFocusedId(item.id)
         setDoc(null)
+        setDraft('')
         setLinks(null)
         setHistory([])
-        api(`/doc?id=${encodeURIComponent(item.id)}`).then((data) => {
-          setDoc(data)
-          setDraft(data.content ?? '')
-        }).catch((err) => flash(`打开失败：${err.message}`))
+        if (isPlugin) return
+        if (!isValve) {
+          api(`/doc?id=${encodeURIComponent(item.id)}`).then((data) => {
+            setDoc(data)
+            setDraft(data.content ?? '')
+          }).catch((err) => flash(`打开失败：${err.message}`))
+          api(`/history?id=${encodeURIComponent(item.id)}`).then((data) => setHistory(data.items ?? [])).catch(() => {})
+        }
         api(`/links?id=${encodeURIComponent(item.id)}`).then(setLinks).catch(() => setLinks(null))
-        api(`/history?id=${encodeURIComponent(item.id)}`).then((data) => setHistory(data.items ?? [])).catch(() => {})
       }, [])
 
       const dirty = Boolean(doc) && draft !== (doc.content ?? '')
@@ -838,12 +1549,15 @@ function KnowledgePanel() {
 
       const items = React.useMemo(() => {
         if (!index) return []
-        const all = [...index.items, ...(index.valves ?? [])]
+        // 插件实体（kind=plugin）也进列表：它们不是磁盘上的文件，是从各 Agent 的
+        // 「插件与工具归属」文档里抽出来的，用来回答「每个 Agent 下属有哪些插件」。
+        const all = [...index.items, ...(index.valves ?? []), ...(index.plugins ?? [])]
         const kw = keyword.trim().toLowerCase()
         return all.filter((item) => {
           if (item.volume) return false
           if (item.cat !== cat) return false
-          if (!showRef && item.kind !== 'core') return false
+          // 插件永远显示：它既不算规则层也不算参考层，是第三类条目
+          if (!showRef && item.kind !== 'core' && item.kind !== 'plugin') return false
           if (kw && !(item.title.toLowerCase().includes(kw) || (item.rel ?? '').toLowerCase().includes(kw))) return false
           return true
         })
@@ -936,17 +1650,34 @@ function KnowledgePanel() {
             h('span', { key: 'note', className: 'kb-muted', style: { marginLeft: 6 } }, '（只有这四色；拆分卷不进左侧列表，在主文件页顶部按钮打开）'),
           ]),
           h('button', {
+            key: 'newdoc',
+            className: 'kb-btn',
+            onClick: () => setCreator({ title: '', content: '', cat: selected?.cat ?? cat, dirPath: '', draftPath: '', busy: '' }),
+          }, '+ 新建'),
+          h('button', {
             key: 'reload',
             className: 'kb-btn',
             disabled: busy === 'index',
-            onClick: () => reload(true),
+            title: '重扫文档索引，同时刷新道具库/视频库的图片',
+            onClick: async () => {
+              /* 2026-12-01 用户反馈：采完图点这里看不到新图 —— 原来只重扫了左侧文档索引，
+                 图库的图片列表是另一次请求，没被带着刷。 */
+              await reload(true)
+              setGalSignal((x) => x + 1)
+            },
           }, busy === 'index' ? '扫描中…' : '重新扫描'),
           h('div', { key: 'view', className: 'kb-tabs', style: { marginLeft: 'auto' } }, [
             h('button', { key: 'v1', className: 'kb-tab', 'data-on': view === 'files' ? '1' : '0', onClick: () => setView('files') }, '文件'),
+            cat === 'design' ? h('button', { key: 'vg', className: 'kb-tab', 'data-on': view === 'gallery' ? '1' : '0', onClick: () => setView('gallery') }, '道具库') : null,
+            cat === 'dynamic' ? h('button', { key: 'vv', className: 'kb-tab', 'data-on': view === 'video' ? '1' : '0', onClick: () => setView('video') }, '视频库') : null,
             h('button', { key: 'v3', className: 'kb-tab', 'data-on': view === 'canvas' ? '1' : '0', onClick: () => setView('canvas') }, '画布'),
           ]),
         ]),
-        view === 'canvas'
+        view === 'video' && cat === 'dynamic'
+          ? h(VideoLibraryView, { key: 'vl', api, flash, refreshSignal: galSignal })
+          : view === 'gallery' && cat === 'design'
+          ? h(GalleryView, { key: 'gv', api, flash, refreshSignal: galSignal })
+          : view === 'canvas'
           ? h(CanvasView, { key: 'cv', onMenu: (event, node) => setMenu({ x: event.clientX, y: event.clientY, target: { id: node.id, label: node.label, kind: node.kind, rel: node.rel } }),
             onReference: (node) => referenceInto(node, 'draft'), flash, reload, focusId: focusedId, onFocus: setFocusedId, onOpenFile: (item) => { setView('files'); openDoc(item) }, onFocusNode: (node) => { if (node.kind === 'file') setSelected({ id: node.id, title: node.label, cat: node.cat, type: node.sub, kind: 'core' }) } })
           : view === 'routes'
@@ -963,9 +1694,9 @@ function KnowledgePanel() {
               onContextMenu: (event) => {
                 event.preventDefault()
                 event.stopPropagation()
-                setMenu({ x: event.clientX, y: event.clientY, target: { id: item.id, label: item.title, kind: 'file', rel: item.rel } })
+                setMenu({ x: event.clientX, y: event.clientY, target: { id: item.id, label: item.title, kind: item.kind === 'plugin' ? 'plugin' : 'file', rel: item.rel } })
               },
-              title: item.rel ?? item.valveId,
+              title: item.kind === 'plugin' ? ('插件 · ' + (item.fromTitle ?? '')) : (item.rel ?? item.valveId),
             }, [
               item.sizeStat ? h('span', {
                 key: 'r', className: 'kb-ring', 'data-status': item.sizeStat,
@@ -982,11 +1713,11 @@ function KnowledgePanel() {
             : '这一类只剩规则/流程/技能层没有条目；点右上「显示参考与记录」看全量。')),
           h('div', { key: 'main', className: 'kb-main' }, [
             h('div', { key: 'fb', className: 'kb-filebar' }, [
-              h('span', { key: 'n', style: { fontWeight: 600 } }, doc ? (selected?.title ?? '') : '没选文件'),
+              h('span', { key: 'n', style: { fontWeight: 600 } }, doc ? (selected?.title ?? '') : (selected?.kind === 'plugin' ? selected.title + ' · 插件' : '没选文件')),
               doc ? h('button', { key: 'q', className: 'kb-btn', onClick: () => referenceInto({ id: selected?.id, label: selected?.title, kind: 'file' }, 'draft') }, '引用到输入框') : null,
               doc ? h('span', { key: 'p', className: 'kb-path' }, doc.path) : null,
               dirty ? h('span', { key: 'x', className: 'kb-dirty' }, '未保存') : null,
-              selected && !selected.id?.startsWith('valve|') ? h('select', {
+              selected && selected.kind !== 'plugin' && !selected.id?.startsWith('valve|') ? h('select', {
                 key: 'cat', className: 'kb-select', value: selected.cat ?? 'general',
                 onChange: (event) => {
                   const cat = event.target.value
@@ -1033,9 +1764,49 @@ function KnowledgePanel() {
                   if ((event.ctrlKey || event.metaKey) && event.key === 's') { event.preventDefault(); save() }
                 },
               })
-              : h('div', { key: 'ph', className: 'kb-empty' }, '左边点一份文件，这里显示它的原始内容；改完点保存，改之前会自动备份一份。')),
+              : selected?.kind === 'plugin'
+                ? h('div', { key: 'pc', className: 'kb-plugincard' }, [
+                  h('div', { key: 't', className: 'kb-plugin-title' }, selected.title),
+                  h('div', { key: 'm', className: 'kb-muted' }, `归属：${CAT_LABEL[selected.cat] ?? selected.cat} · ${selected.scope === 'exclusive'
+                    ? '这个 Agent 独占（只在这个 Agent 的会话里出现）'
+                    : '宿主层共用（所有会话都有，不是这个 Agent 私有）'}`),
+                  h('div', { key: 'd', className: 'kb-muted' }, '干什么：' + (selected.desc || '（归属文档里没写说明）')),
+                  h('div', { key: 's', className: 'kb-muted' }, '写在：' + (selected.fromTitle || '插件归属文档') + '（插件是从这份文档的表格里抽出来的，改归属就改那份文档）'),
+                  h('div', { key: 'act', className: 'kb-route-row' }, [
+                    h('button', {
+                      key: 'open', className: 'kb-btn',
+                      onClick: () => {
+                        const source = (index?.items ?? []).find((item) => item.id === selected.fromDoc)
+                        if (source) openDoc(source)
+                        else flash('找不到它写在哪个文档里了，点「重新扫描」')
+                      },
+                    }, '打开归属文档'),
+                    h('button', {
+                      key: 'ref', className: 'kb-btn',
+                      onClick: () => {
+                        const source = (index?.items ?? []).find((item) => item.id === selected.fromDoc)
+                        if (source) referenceInto({ id: source.id, label: source.title, kind: 'file', rel: source.rel }, 'draft')
+                      },
+                    }, '把归属文档引用到输入框'),
+                  ]),
+                ])
+                : h('div', { key: 'ph', className: 'kb-empty' }, '左边点一份文件，这里显示它的原始内容；改完点保存，改之前会自动备份一份。')),
           ]),
-          h('div', { key: 'side', className: 'kb-side' }, [
+          h('div', { key: 'side', className: 'kb-side' }, selected?.kind === 'plugin' ? [
+            h('h4', { key: 'h0' }, '这个插件'),
+            h('div', { key: 'r0', className: 'kb-muted' }, `${CAT_LABEL[selected.cat] ?? selected.cat} · ${selected.scope === 'exclusive' ? '独占插件（只在这个 Agent 的会话里出现）' : '共用插件（宿主层，所有会话都有）'}`),
+            h('div', { key: 'd0', className: 'kb-muted' }, '干什么：' + (selected.desc || '（归属文档里没写说明）')),
+            h('div', { key: 's0', className: 'kb-muted' }, '写在：' + (selected.fromTitle || '插件归属文档')),
+            h('button', {
+              key: 'open', className: 'kb-btn',
+              onClick: () => {
+                const source = (index?.items ?? []).find((item) => item.id === selected.fromDoc)
+                if (source) openDoc(source)
+                else flash('找不到它写在哪个文档里了，点「重新扫描」')
+              },
+            }, '打开归属文档'),
+            h('div', { key: 'b', className: 'kb-muted', style: { marginTop: 14 } }, `v${BUILD}`),
+          ] : [
             selected ? h('h4', { key: 'h0' }, '这一条为什么在这里') : null,
             selected ? h('div', { key: 'r0', className: 'kb-muted' }, `${CAT_LABEL[selected.cat] ?? selected.cat} · ${selected.kind === 'core' ? '规则层' : '参考层'} · ${selected.type ?? '知识'}${selected.reason ? ` · ${selected.reason}` : ''}${selected.catReason ? ` · 归属：${selected.catReason}` : ''}`) : null,
             h('h4', { key: 'h1' }, '谁路由到这里'),
@@ -1073,7 +1844,93 @@ function KnowledgePanel() {
           h('span', { key: 't', style: { fontWeight: 600 } }, '这台机器上有东西没接上：'),
           ...(index.warnings ?? []).map((line, at) => h('div', { key: 'w' + at, className: 'kb-muted' }, '· ' + line)),
         ]) : null,
-        menu ? h(ReferenceMenu, { key: 'menu', state: { ...menu, resolvePath: absPathOf }, onPick: referenceInto, onCopyPath: copyText, onClose: () => setMenu(null) }) : null,
+        creator ? h('div', {
+          key: 'creator',
+          className: 'kb-menu-backdrop',
+          onMouseDown: () => setCreator(null),
+        }, [
+          h('div', { key: 'd', className: 'kb-create-dialog', onMouseDown: (event) => event.stopPropagation() }, [
+            h('div', { key: 'h', style: { fontWeight: 600 } }, '新建（' + (creator.cat ?? 'general') + '）'),
+            h('input', {
+              key: 't', placeholder: '标题（会成为文件名）', value: creator.title,
+              onChange: (event) => setCreator({ ...creator, title: event.target.value }),
+            }),
+            h('textarea', {
+              key: 'c',
+              placeholder: '写需求，或者直接粘贴要放进去的内容。\n点「交给 AI 优化」会把这稿送进对话，AI 改完你再点「采用」才写文件。',
+              value: creator.content,
+              onChange: (event) => setCreator({ ...creator, content: event.target.value }),
+            }),
+            creator.draftPath ? h('div', { key: 'p', className: 'kb-muted', style: { fontSize: 11 } }, '草稿：' + creator.draftPath) : null,
+            h('div', { key: 'b', className: 'kb-create-btns' }, [
+              h('button', {
+                key: 'save', className: 'kb-btn', disabled: creator.busy === 'save',
+                onClick: async () => {
+                  if (!creator.content.trim()) { flash('先写点内容'); return }
+                  setCreator({ ...creator, busy: 'save' })
+                  try {
+                    const res = await api('/create', {
+                      method: 'POST', headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({ cat: creator.cat, title: creator.title || '新建', content: creator.content }),
+                    })
+                    setCreator(null)
+                    flash('已新建：' + res.rel)
+                    reload(true)
+                  } catch (error) { flash('新建失败：' + error.message) }
+                  finally { setCreator((prev) => (prev ? { ...prev, busy: '' } : prev)) }
+                },
+              }, creator.busy === 'save' ? '保存中…' : '直接保存'),
+              h('button', {
+                key: 'ai', className: 'kb-btn', disabled: creator.busy === 'ai',
+                onClick: async () => {
+                  if (!creator.content.trim()) { flash('先写点内容'); return }
+                  setCreator({ ...creator, busy: 'ai' })
+                  try {
+                    const res = await api('/draft', {
+                      method: 'POST', headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({ title: creator.title || '新建', content: creator.content }),
+                    })
+                    setCreator((prev) => (prev ? { ...prev, busy: '', draftPath: res.path } : prev))
+                    const uiWorkspace = CORDIS && typeof CORDIS.get === 'function' ? CORDIS.get('uiWorkspace') : null
+                    const prompt = '@"' + res.path + '"\n上面这份是我刚写的新『' + (creator.title || '知识') + '』草稿，请按咱们的写作规范优化：保留我的意图与事实，删废话，别改我的判断；改完直接给完整正文（不要解释），我点「采用」再落盘。'
+                    if (uiWorkspace && typeof uiWorkspace.startSession === 'function') {
+                      uiWorkspace.startSession(undefined, { prompt, whenDraftExists: 'append' })
+                      flash('草稿已放进对话，等 AI 改完再点「采用」')
+                    } else {
+                      await copyText(prompt, '已复制，粘贴到对话里让 AI 改')
+                    }
+                  } catch (error) { flash('生成草稿失败：' + error.message) }
+                  finally { setCreator((prev) => (prev ? { ...prev, busy: '' } : prev)) }
+                },
+              }, creator.busy === 'ai' ? '生成中…' : '交给 AI 优化'),
+              creator.draftPath ? h('button', {
+                key: 'adopt', className: 'kb-btn',
+                onClick: async () => {
+                  setCreator({ ...creator, busy: 'adopt' })
+                  try {
+                    const res = await api('/draft/adopt', {
+                      method: 'POST', headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({ path: creator.draftPath, cat: creator.cat, title: creator.title || '新建' }),
+                    })
+                    setCreator(null)
+                    flash('已采用并写入：' + res.rel)
+                    reload(true)
+                  } catch (error) { flash('采用失败：' + error.message) }
+                  finally { setCreator((prev) => (prev ? { ...prev, busy: '' } : prev)) }
+                },
+              }, '采用草稿并写入') : null,
+              h('button', { key: 'x', className: 'kb-btn', onClick: () => setCreator(null) }, '取消'),
+            ]),
+          ]),
+        ]) : null,
+        menu ? h(ReferenceMenu, { key: 'menu', state: { ...menu, resolvePath: absPathOf }, onPick: (target, action) => {
+        if (action === 'create') {
+          setMenu(null)
+          setCreator({ title: '', content: '', cat: selected?.cat ?? cat, dirPath: '', draftPath: '', busy: '' })
+          return
+        }
+        referenceInto(target, action)
+      }, onCopyPath: copyText, onClose: () => setMenu(null) }) : null,
         toast ? h('div', { key: 'toast', className: 'kb-toast' }, toast) : null,
       ])
     }

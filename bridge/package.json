@@ -1,0 +1,29 @@
+{
+  "name": "dsh-kb-bridge",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Local HTTP bridge for the DSH knowledge-base browser extension: collect images, analyse selected text or screenshots with your own DSH model, and write back only when you say so.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "browser-extension",
+    "knowledge-base"
+  ]
+}

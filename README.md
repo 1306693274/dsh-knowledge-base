@@ -4,10 +4,20 @@
 > A panel for **DeepSeek Harness (DSH)** that indexes the rules, knowledge, skills and plugin lists you already have on disk — across several agents — shows them as a list and as a focusable canvas, and edits those **original files in place**. No copies, no import step.
 
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![release](https://img.shields.io/badge/release-v0.24.0-brightgreen.svg)](https://github.com/1306693274/dsh-knowledge-base/releases)
+[![release](https://img.shields.io/badge/release-v0.29.1-brightgreen.svg)](https://github.com/1306693274/dsh-knowledge-base/releases)
 [![no deps](https://img.shields.io/badge/dependencies-0-informational.svg)](package.json)
 
-**Keywords**: knowledge base · rules management · prompt / context management · markdown docs · multiple agents · DSH plugin · local-first
+**Keywords**: knowledge base · rules management · prompt / context management · markdown docs · multiple agents · DSH plugin · browser extension · local-first
+
+**Three pieces, one repository:**
+
+| | What | Where |
+|---|---|---|
+| **Knowledge base panel** | The DSH plugin — index your rules / skills / routes as a list and a canvas, edit the real files in place | this folder |
+| **Browser extension** | Collect an image, a text selection or a screenshot from any page and hand it to DSH | [`extension/`](extension/README.md) |
+| **Local bridge** | Local HTTP service on `127.0.0.1:47100` that the extension talks to | [`bridge/`](bridge/README.md) |
+
+The panel works on its own. The extension + bridge are optional add-ons: they only let you *feed* the knowledge base while you browse — analyse, then write only when you click write.
 
 **Install** — either way works:
 
@@ -73,6 +83,14 @@ dsh plugin --profile web add github:1306693274/dsh-knowledge-base
 ```
 
 Replace `web` with your own CLI profile name; profiles owned by the desktop app (`desktop`) refuse CLI installs — use the Plugins page there.
+
+**Optional add-ons** — the browser extension (feed the base while you browse):
+
+1. Install the bridge the same way, picking the [`bridge/`](bridge/README.md) folder, then set `workspace` / `assetsDir` / `categories` in its config.
+2. Load [`extension/`](extension/README.md) as an unpacked extension in any Chromium browser (developer mode → Load unpacked).
+3. Click the extension icon — it should say it reached the bridge on port 47100.
+
+Nothing leaves your machine: the extension talks only to `127.0.0.1`, and analysis runs through your own DSH model.
 
 After installing, open **知识库 / Knowledge base** in the left sidebar. If the list is empty, read the next section — it is a configuration problem, never a crash.
 
@@ -181,7 +199,7 @@ MIT — see [LICENSE](LICENSE).
 - 五类归属（通用 / 设计 / 动态 / 助手 / 金融），分类可配置，加新 Agent 只改配置
 - 画布聚焦：选中一条，看得到 **上级 → 它 → 下级**（下级还有下级也会展开）
 - 四色状态圈：🔴 必被截断 / 🟠 偏长该精简 / 🟢 合适 / ⚪ 没被引用
-- 插件归属：从「哪个 Agent 独占哪些插件」的文档里解析出插件节点，点开看它干什么
+- 插件归属：从「哪个 Agent 独占哪些插件」的文档里解析出插件条目，**一个插件一条**——归属看表格最后一列（谁在用 / 归属提示）点名的 Agent，列表里标 `插件·独占` / `插件·共用`，画布上挂在该 Agent 的归属文档下面，点开看它干什么、写在哪份文档
 - 右键引用：把 `@"绝对路径"` 直接放进对话输入框，接着写要求
 - 两跳路由：`AGENTS.md` 里先判领域，再跳到该领域的路由文件，画布上画成线
 - 就地编辑 + 历史快照：改坏了能退；改路由表会回读校验，不一致自动回滚
@@ -189,5 +207,7 @@ MIT — see [LICENSE](LICENSE).
 **怎么装**：桌面版走「DSH → 插件 → 添加插件 → 选这个文件夹（或 clone 下来的仓库）」；命令行 profile 用 `dsh plugin --profile web add github:1306693274/dsh-knowledge-base`（`web` 换成你自己的 profile 名，桌面版管的 `desktop` 不允许命令行装）。
 
 **装完要做的唯一一件事**：在 `~/.dsh/知识库/知识库.json` 里告诉它扫哪些目录（字段见上面的英文节）。没配也能跑，会用一份最小默认并在界面顶部提示哪个根没接上，不会白屏。
+
+**可选的另一半（上网时往里收东西）**：仓库里还带两份东西——[`extension/`](extension/README.md)（Chromium 浏览器扩展：在网页上采集图片、选中文字或截图交给 DSH 分析）和 [`bridge/`](bridge/README.md)（本地桥，固定端口 47100，是扩展唯一连的东西）。用法是先装桥、再在浏览器「开发者模式 → 加载已解压的扩展程序」里选 `extension/`。分析结果不会自动落盘，**你点「写进知识 / 写进规则」才写**。数据只走本机回环，分析用你自己的 DSH 模型。
 
 **给 AI 的一张说明**：[`docs/AI-接入指南.md`](docs/AI-接入指南.md) 是写给 AI 照着做的（字段语义、路由表表头必须含哪几个字、插件归属文档的小节标题要求、失败对照表、完工清单），也可以直接 `GET /plugins/dsh-knowledge-base/guide` 取。

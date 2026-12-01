@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 280px; background: #16181d; color: #e6edf3; font: 13px/1.6 -apple-system, "Microsoft YaHei", system-ui, sans-serif; }
+  .hd { padding: 12px 14px 8px; border-bottom: 1px solid #30363d; }
+  .hd b { font-size: 14px; }
+  .st { font-size: 11px; color: #8b949e; margin-top: 3px; }
+  .bd { padding: 10px 14px 14px; }
+  .row { margin-bottom: 8px; }
+  button { width: 100%; padding: 9px 12px; margin-bottom: 7px; border-radius: 8px; border: 1px solid #30363d; background: #21262d; color: #e6edf3; cursor: pointer; font-size: 13px; text-align: left; }
+  button:hover { background: #30363d; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  button.primary:hover { background: #388bfd; }
+  button:disabled { opacity: .5; cursor: default; }
+  .tip { font-size: 11px; color: #8b949e; line-height: 1.6; }
+  .line { height: 1px; background: #30363d; margin: 10px 0; }
+  .ok { color: #3fb950; font-size: 11px; }
+  .err { color: #ff7b72; font-size: 11px; }
+</style>
+</head>
+<body>
+  <div class="hd">
+    <b>DSH 知识库助手</b>
+    <div class="st" id="status">检查 DSH 桥…</div>
+  </div>
+  <div class="bd">
+    <button id="pick" class="primary">框选一块截图学习</button>
+    <button id="full">整页滚动截图学习</button>
+    <div class="line"></div>
+    <div class="tip">
+      图片：鼠标停在图上 → 点「采」→ 选分类<br>
+      文字：选中一段 → 点「学这段」
+    </div>
+    <div class="line"></div>
+    <div class="tip">分析结果出现在页面右下角的面板，写不写由你点。</div>
+    <div id="msg"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
