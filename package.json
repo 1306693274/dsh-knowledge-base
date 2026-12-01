@@ -3,7 +3,7 @@
   "version": "0.29.1",
   "private": false,
   "type": "module",
-  "description": "A local knowledge base panel for DeepSeek Harness: index your rules / skills / plugins / routes across agents, draw them as a canvas, and edit the real files in place.",
+  "description": "Knowledge base panel for DeepSeek Harness: index your rules / skills / routes as a list and a focusable canvas, edit the real files in place. Ships with a browser extension + local bridge so you can collect images and learn from any page while you browse.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -39,7 +39,10 @@
     "knowledge-base",
     "agents",
     "skills",
-    "canvas"
+    "canvas",
+    "browser-extension",
+    "knowledge-capture",
+    "local-first"
   ],
   "repository": {
     "type": "git",
