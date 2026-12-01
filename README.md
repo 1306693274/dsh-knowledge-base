@@ -40,6 +40,20 @@ Then open **知识库 / Knowledge base** in the left sidebar. Configuration is o
 
 ---
 
+### The browser extension, in two moves
+
+![Collect an image on any page](docs/images/ext-collect.png)
+
+<sub>Hover any image → **采** → pick a category → it lands in your asset folder. Downloaded through the browser's own session, so hotlink-protected sites work too.</sub>
+
+![Learn from a text selection](docs/images/ext-learn.png)
+
+<sub>Select text → **学这段** → your own DSH model reads it and summarises → you decide whether to write it. Nothing touches your files until you click a button.</sub>
+
+Screenshots come from demo pages (`docs/images/demo-ext-*.html`) with invented content — no real site, no real knowledge base.
+
+---
+
 ## Who this is for
 
 - You keep rules as Markdown (`AGENTS.md`, per-agent rule folders, skills, checklists) and **have stopped keeping track** of what exists.
@@ -166,11 +180,16 @@ Both use temporary directories and touch no user data.
 
 ## Images
 
-`docs/images/*.png` are rendered from the demo pages next to them (`docs/images/demo-*.html`) with **invented content**, so the screenshots show the layout without exposing anyone's real knowledge base. Regenerate:
+`docs/images/*.png` are rendered from the demo pages next to them (`docs/images/demo-*.html`) with **invented content**, so the screenshots show the layout without exposing anyone's real knowledge base. Any Chromium build works:
 
 ```bash
+# panel views: 1240×720 at 1.5x
 msedge --headless=new --window-size=1240,720 --force-device-scale-factor=1.5 \
   --screenshot=docs/images/canvas.png docs/images/demo-canvas.html
+
+# extension views: fixed 1600×1000 canvas, crop to 1600×900 afterwards
+msedge --headless=new --window-size=1600,1000 \
+  --screenshot=docs/images/ext-collect.png docs/images/demo-ext-collect.html
 ```
 
 ## License
@@ -191,6 +210,16 @@ MIT — see [LICENSE](LICENSE).
 ![列表](docs/images/list.png)
 
 ![画布](docs/images/canvas.png)
+
+**浏览器扩展长这样**（同样是示例内容，不是任何人的真实网页）：
+
+![采集图片](docs/images/ext-collect.png)
+
+鼠标停在网页图片上半秒 → 出现「采」→ 选分类 → 存进素材库；图片是带浏览器登录态抓的，防盗链的站也能存。
+
+![选中文字学习](docs/images/ext-learn.png)
+
+选中一段文字 → 出现「学这段」→ 交给 DSH 分析 → 面板里出摘要、要点、值不值得留；**点「写进知识」才会落盘**，不点就什么都不写。
 
 **为什么需要它**：一台机器上跑好几个 Agent 时，真正的知识库散在好几十个目录里：全局指令、每个 Agent 的规则目录、技能目录、插件清单、路由表。光看文件系统已经回答不了三个问题——我到底有哪些？这条属于哪个 Agent、它的上级和下级是谁？哪几份已经大到模型读不全？
 

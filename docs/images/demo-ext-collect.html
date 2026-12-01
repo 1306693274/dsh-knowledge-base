@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>扩展演示 · 采集</title>
+<style>
+  :root{--fg:#1d2129;--fg2:#6b7280;--line:#e3e5e9;--blue:#1f6feb}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden;
+    font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:#fff;color:var(--fg)}
+  .c{position:relative;width:1600px;height:1000px;overflow:hidden}
+
+  .head{position:absolute;left:0;top:0;width:1600px;height:66px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;padding:0 56px;gap:24px}
+  .logo{font-weight:700;font-size:17px;letter-spacing:.5px}
+  .nav{color:var(--fg2);font-size:13.5px;display:flex;gap:20px}
+  .head .r{margin-left:auto;color:var(--fg2);font-size:12.5px}
+
+  .kicker{position:absolute;left:56px;top:104px;color:var(--fg2);font-size:12.5px;letter-spacing:1.5px}
+  h1{position:absolute;left:56px;top:128px;margin:0;font-size:32px;font-weight:700;line-height:1.3}
+  .byline{position:absolute;left:56px;top:190px;color:var(--fg2);font-size:13px}
+
+  .fig{position:absolute;left:56px;top:228px;width:940px;height:470px;border-radius:14px;overflow:hidden;
+    background:
+      radial-gradient(130% 100% at 12% 8%, #d3e2f4 0%, rgba(211,226,244,0) 55%),
+      radial-gradient(90% 85% at 88% 18%, #ecdfc9 0%, rgba(236,223,201,0) 62%),
+      linear-gradient(160deg,#8f9aa8 0%,#5d6874 55%,#3a424c 100%)}
+  .fig .cap{position:absolute;left:18px;bottom:14px;color:#fff;font-size:12.5px;opacity:.85}
+
+  .pick{position:absolute;right:16px;top:16px;padding:5px 13px;border-radius:8px;background:var(--blue);
+    color:#fff;font-size:13px;line-height:20px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+
+  .p1{position:absolute;left:56px;top:726px;width:940px;font-size:14px;line-height:1.95;color:#333}
+  .p2{position:absolute;left:56px;top:806px;width:940px;font-size:14px;line-height:1.95;color:#333}
+
+  .panel{position:absolute;left:1036px;top:352px;width:372px;border-radius:12px;overflow:hidden;
+    background:#16181d;color:#e6edf3;border:1px solid #30363d;box-shadow:0 18px 52px rgba(0,0,0,.45);
+    font-size:13.5px;line-height:1.7}
+  .panel .hd{display:flex;align-items:center;padding:12px 15px;border-bottom:1px solid #30363d}
+  .panel .hd b{font-size:14px;font-weight:600}
+  .panel .hd .x{margin-left:auto;opacity:.55;font-size:17px;line-height:1}
+  .panel .bd{padding:13px 15px 16px}
+  .panel .meta{color:#8b949e;font-size:12px;margin-bottom:9px}
+  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .cat{padding:7px 4px;border-radius:8px;border:1px solid #30363d;background:#21262d;
+    text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cat.zero{opacity:.5}
+  .cat.on{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+
+  .toast{position:absolute;left:50%;top:856px;transform:translateX(-50%);background:#1f6feb;color:#fff;
+    padding:9px 18px;border-radius:9px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+</style></head>
+<body><div class="c">
+
+  <div class="head">
+    <span class="logo">物件志</span>
+    <span class="nav"><span>场景</span><span>静物</span><span>布光</span><span>器材</span></span>
+    <span class="r">阅读模式关 · 缩放 100%</span>
+  </div>
+
+  <div class="kicker">布光笔记 · 03</div>
+  <h1>桌面静物：一块桌面、一盏灯，怎么拍出层次</h1>
+  <div class="byline">示例作者 · 6 分钟阅读</div>
+
+  <div class="fig">
+    <span class="pick">采</span>
+    <span class="cap">示例图片 · 演示采集按钮</span>
+  </div>
+
+  <div class="p1">这张图的层次来自三件事：主光偏左前 35°，桌面给了一点反光做底子，背景留了半档暗的渐变。</div>
+  <div class="p2">换成窄边桌面时把灯再拉近一点，阴影边缘会软下来，质感才出得来。</div>
+
+  <div class="panel">
+    <div class="hd"><b>采集到道具库</b><span class="x">×</span></div>
+    <div class="bd">
+      <div class="meta">选一个分类：</div>
+      <div class="cats">
+        <div class="cat">场景 42</div><div class="cat">静物 31</div><div class="cat on">布光 18</div>
+        <div class="cat">纹理 12</div><div class="cat">材质 9</div><div class="cat zero">植物 0</div>
+        <div class="cat">器材 7</div><div class="cat zero">道具 0</div><div class="cat">参考 15</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast">已存进「布光」· 214 KB</div>
+</div></body></html>
